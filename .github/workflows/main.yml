@@ -1,32 +1,17 @@
-name: Build My Supplier Book APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v5
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
       - name: Prepare Icon and Manifest Namespace
         run: |
-          if [ -f "ic_launcher.png" ]; then
+          ICON_FILE=$(find . -maxdepth 2 -type f -iname "*launcher*.png" | head -n 1)
+          if [ -z "$ICON_FILE" ]; then
+            ICON_FILE=$(find . -maxdepth 2 -type f -iname "*.png" | head -n 1)
+          fi
+          if [ -n "$ICON_FILE" ]; then
             mkdir -p app/src/main/res/mipmap-xxxhdpi
-            cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-            echo "Copied ic_launcher.png to mipmap-xxxhdpi"
+            cp -f "$ICON_FILE" app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            echo "Copied icon from: $ICON_FILE"
           else
-            echo "WARNING: ic_launcher.png not found in repo root!"
+            echo "ERROR: No .png icon file found!"
+            ls -la
+            exit 1
           fi
           P1="http"
           P2="schemas"
@@ -38,17 +23,3 @@ jobs:
           sed -E -i "s|xmlns:android=['\"][^'\"]*['\"]|xmlns:android=\"${NS}\"|g" app/src/main/AndroidManifest.xml
           echo "Verified namespace line:"
           grep "xmlns:android" app/src/main/AndroidManifest.xml
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '8.7'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v7
-        with:
-          path: app/build/outputs/apk/debug/app-debug.apk
-          archive: false
