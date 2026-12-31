@@ -39,8 +39,7 @@ public class MainActivity extends Activity {
 
         adView = new AdView(this);
         adView.setAdSize(AdSize.BANNER);
-        // Google's official test Banner ID (replace with your real ID before Play Store!)
-        adView.setAdUnitId("ca-app-pub-3940256099942544/6300978111");
+        adView.setAdUnitId("ca-app-pub-2315990711582133/7601951824");
         layout.addView(adView);
 
         setContentView(layout);
