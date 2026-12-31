@@ -19,8 +19,15 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Fix AndroidManifest namespace
+      - name: Prepare Icon and Manifest Namespace
         run: |
+          if [ -f "ic_launcher.png" ]; then
+            mkdir -p app/src/main/res/mipmap-xxxhdpi
+            cp -f ic_launcher.png app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+            echo "Copied ic_launcher.png to mipmap-xxxhdpi"
+          else
+            echo "WARNING: ic_launcher.png not found in repo root!"
+          fi
           P1="http"
           P2="schemas"
           P3="android.com"
