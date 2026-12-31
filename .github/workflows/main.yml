@@ -12,6 +12,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Fix Manifest Namespace
+        run: sed -i 's|android.com|android.com|g' app/src/main/AndroidManifest.xml
       - name: Build Debug APK
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
