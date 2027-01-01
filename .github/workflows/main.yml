@@ -1,4 +1,4 @@
-name: Build My Supplier Book APK
+name: Build Play Store AAB
 
 on:
   push:
@@ -31,7 +31,6 @@ jobs:
             echo "Copied icon from: $ICON_FILE"
           else
             echo "ERROR: No .png icon file found!"
-            ls -la
             exit 1
           fi
           P1="http"
@@ -42,19 +41,38 @@ jobs:
           P6="android"
           NS="${P1}://${P2}.${P3}/${P4}/${P5}/${P6}"
           sed -E -i "s|xmlns:android=['\"][^'\"]*['\"]|xmlns:android=\"${NS}\"|g" app/src/main/AndroidManifest.xml
-          echo "Verified namespace line:"
-          grep "xmlns:android" app/src/main/AndroidManifest.xml
+
+      - name: Create Release Keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          keytool -genkeypair -v -keystore release.jks -storetype JKS \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias "$KEY_ALIAS" \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=My Supplier Book, OU=App, O=MySupplierBook, L=Bengaluru, S=Karnataka, C=IN"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.11.1'
+          cache-provider: 'basic'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
+      - name: Build Signed Release AAB
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: gradle bundleRelease --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload Play Store AAB
         uses: actions/upload-artifact@v7
         with:
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/bundle/release/app-release.aab
+          archive: false
+
+      - name: Upload Keystore Backup (SAVE THIS SAFELY)
+        uses: actions/upload-artifact@v7
+        with:
+          path: release.jks
           archive: false
